@@ -8,3 +8,8 @@ data is stored only on the device (IndexedDB). Use **Export backup** to save a c
   erase (0x19) and reboot (0x1D) are hard-blocked in `apex-core.js`.
 - Metrics (sleep, HRV, strain, recovery, readiness, beta skin temperature) are estimates.
 - Not affiliated with WHOOP.
+
+## iPhone app (ios/)
+Native app (SwiftUI + CoreBluetooth, background Bluetooth sync) that shows the same dashboard.
+Built unsigned by GitHub Actions (`.github/workflows/ios.yml`) and installed with SideStore using a free Apple ID.
+Download: Releases → `latest` → `ApexLab.ipa`.

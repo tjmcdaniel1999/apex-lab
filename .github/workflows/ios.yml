@@ -1,0 +1,44 @@
+name: Build iPhone app
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Protocol tests (Swift vs verified Python vectors)
+        run: swiftc -O ios/ApexLab/Protocol.swift ios/Tests/ProtocolTestMain.swift -o /tmp/ptest && /tmp/ptest ios/Tests/vectors.json
+      - name: Generate Xcode project
+        run: brew install xcodegen && cd ios && xcodegen generate
+      - name: Build for iPhone (unsigned; SideStore signs it with your Apple ID)
+        run: |
+          cd ios
+          xcodebuild -project ApexLab.xcodeproj -scheme ApexLab -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -25
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/ApexLab.app Payload/
+          zip -qry ../ApexLab.ipa Payload && ls -la ../ApexLab.ipa
+      - name: Simulator smoke test (launch + screenshot)
+        run: |
+          cd ios
+          xcodebuild -project ApexLab.xcodeproj -scheme ApexLab -configuration Debug -sdk iphonesimulator \
+            -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO build | tail -5
+          DEV=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[5-9]|iPhone [2-9][0-9]" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "device $DEV"
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" simbuild/Build/Products/Debug-iphonesimulator/ApexLab.app
+          xcrun simctl launch "$DEV" com.tjmcdaniel.apexlab
+          sleep 12
+          xcrun simctl io "$DEV" screenshot ../sim.png
+          xcrun simctl spawn "$DEV" launchctl list | grep -i apexlab || (echo "APP NOT RUNNING (crash?)"; exit 1)
+      - uses: actions/upload-artifact@v4
+        with: { name: build-output, path: "ApexLab.ipa\nsim.png" }
+      - name: Publish ApexLab.ipa as the "latest" release
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest ApexLab.ipa sim.png --title "APEX LAB iPhone app" --notes "Unsigned build for SideStore. Install: open ApexLab.ipa with SideStore."
