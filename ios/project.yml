@@ -21,8 +21,7 @@ targets:
         CFBundleVersion: "1"
         NSBluetoothAlwaysUsageDescription: APEX LAB reads your WHOOP strap over Bluetooth to sync your heart rate, sleep and recovery.
         UIBackgroundModes: [bluetooth-central]
-        UILaunchScreen:
-          UIColorName: ""
+        UILaunchScreen: {}
         UIUserInterfaceStyle: Dark
         UIStatusBarStyle: UIStatusBarStyleLightContent
         UIViewControllerBasedStatusBarAppearance: false

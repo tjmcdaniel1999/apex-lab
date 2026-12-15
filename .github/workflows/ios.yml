@@ -4,16 +4,16 @@ on:
     paths: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
     inputs:
-      runner: { description: 'macOS runner image', default: 'macos-15' }
+      runner: { description: 'macOS runner image', default: 'macos-15-intel' }
 permissions:
   contents: write
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
       - name: Protocol tests (Swift vs verified Python vectors)
-        run: swiftc -O ios/ApexLab/Protocol.swift ios/Tests/ProtocolTestMain.swift -o /tmp/ptest && /tmp/ptest ios/Tests/vectors.json
+        run: swiftc -O ios/ApexLab/Protocol.swift ios/Tests/main.swift -o /tmp/ptest && /tmp/ptest ios/Tests/vectors.json
       - name: Generate Xcode project
         run: brew install xcodegen && cd ios && xcodegen generate
       - name: Build for iPhone (unsigned; SideStore signs it with your Apple ID)
