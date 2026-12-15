@@ -3,11 +3,13 @@ on:
   push:
     paths: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
+    inputs:
+      runner: { description: 'macOS runner image', default: 'macos-15' }
 permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     steps:
       - uses: actions/checkout@v4
       - name: Protocol tests (Swift vs verified Python vectors)
