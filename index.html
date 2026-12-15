@@ -433,7 +433,7 @@ requestAnimationFrame(drawHeart);addEventListener('resize',()=>{H.ctx=null});
 async function live(){try{const v=await api('live');const fresh=v.age!=null&&v.age<10;
  $('hr').textContent=fresh?v.hr:'--';H.alive=fresh&&v.hr>0;
  if(H.alive){const rr=(v.rr&&v.rr.length)?v.rr[v.rr.length-1]:60000/v.hr;H.interval=Math.max(250,Math.min(2000,rr))}
- $('livest').textContent=fresh?('live'+(v.rssi!=null?' · '+v.rssi+' dBm':'')):'not live — '+(v.age==null?'no data yet':'last '+ago(v.age))+' (phone→Mac + strap near Mac)';
+ $('livest').textContent=fresh?('live'+(v.rssi!=null?' · '+v.rssi+' dBm':'')):'not live — '+(v.age==null?'no data yet':'last '+ago(v.age))+' (tap Connect strap with the strap nearby)';
 }catch(e){if(e===401)authErr()}}
 function authErr(){$('err').style.display='block';$('err').textContent='Not authorized — open the dashboard link with ?k=your-key once.'}
 
