@@ -114,6 +114,11 @@ h1{background:linear-gradient(180deg,#f2fbff 10%,#7fd8ff 60%,#00B4FF);-webkit-ba
 .wk b{display:block;font-family:"HUD Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;font-size:20px;font-weight:600}
 .wk .ws{font-size:11px;color:#9fb6c8;margin-top:2px}.wk .ws i{font-style:normal;font-family:"HUD Mono",ui-monospace,Menlo,monospace;color:#cfe6f5}
 .wk .wn{font-size:9px;color:#5f7486;margin-top:2px}
+.wk{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}.wk.open{border-color:#ffd23f;background:rgba(255,210,63,.06)}
+.wdays{grid-column:1/-1;border:1px solid rgba(120,170,220,.18);border-radius:8px;padding:4px 10px;background:rgba(0,20,40,.3)}
+.wrow{display:grid;grid-template-columns:1.3fr 1fr 1.2fr;gap:6px;font-size:12px;padding:6px 0;border-bottom:1px solid rgba(120,170,220,.1);color:#9fb6c8}
+.wrow:last-child{border-bottom:0}.wrow span:not(:first-child){text-align:right}.wrow.fut{opacity:.4}
+.wrow i{font-style:normal;font-family:"HUD Mono",ui-monospace,Menlo,monospace;font-weight:600;margin-left:3px}
 /* softer glow (was too bright) */
 .lbl{text-shadow:0 0 3px rgba(0,180,255,.28)!important}
 h1{filter:drop-shadow(0 0 2px rgba(0,180,255,.3))!important}
@@ -471,18 +476,28 @@ function trends(d){const cut=new Date(Date.now()-30*864e5).toISOString().slice(0
 const NAMES={resting_hr:'Resting heart rate',hrv_balance:'HRV balance',recovery_index:'Recovery index',sleep:"Last night's sleep",sleep_balance:'Sleep balance',previous_day:'Previous day activity',activity_balance:'Activity balance',temperature:'Body temperature',total:'Total sleep',efficiency:'Efficiency',restfulness:'Restfulness',rem:'REM sleep',deep:'Deep sleep',latency:'Fell asleep',timing:'Timing'};
 const rColor=v=>v==null?'#3a434d':v>=85?'#16ec6a':v>=70?'#7bd88f':v>=60?'#ffd23f':'#ff4d4d';
 function bars2(el,parts,order){el.innerHTML=order.filter(k=>k in parts).map(k=>{const v=parts[k];return `<div class="contrib"><span>${NAMES[k]||k}</span><div class="bar"><i style="width:${v??0}%;background:${rColor(v)}"></i></div><b>${v??'—'}</b></div>`}).join('')}
-function weeks(d){const el=$('wReady');if(!el)return;
+let wkOpen=null,wkData=[];
+function weeks(d){const el=$('wReady');if(!el)return;wkData=d;
  const day=s=>new Date(s+'T12:00'),now=new Date();now.setHours(12,0,0,0);
  const mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
  const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
  const fmt=t=>t.toLocaleDateString([], {month:'short',day:'numeric'});
- let h='';for(let i=3;i>=0;i--){const st=new Date(mon);st.setDate(mon.getDate()-7*i);const en=new Date(st);en.setDate(st.getDate()+7);
+ const ymd=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+ let h='',detail='';for(let i=3;i>=0;i--){const st=new Date(mon);st.setDate(mon.getDate()-7*i);const en=new Date(st);en.setDate(st.getDate()+7);
   const w=d.filter(x=>{const t=day(x.date);return t>=st&&t<en});
   const ss=w.map(x=>x.sleep_score).filter(v=>v!=null),sl=avg(ss),lo=ss.length?Math.min(...ss):null;
-  const n=w.filter(x=>x.sleep_score!=null).length;
-  h+=`<div class="wk${i?'':' cur'}"><div class="wl">${i?(i===1?'Last week':i+' wks ago'):'This week'}</div><div class="wd">${fmt(st)}</div>`+
-   `<b style="color:#ffd23f">${sl??'—'}</b><div class="ws">Low <i style="color:${lo==null?'#cfe6f5':rColor(lo)}">${lo??'—'}</i></div><div class="wn">${n} night${n===1?'':'s'}</div></div>`}
- el.innerHTML='<div class="muted" style="grid-column:1/-1;font-size:11px">Weekly sleep score (Mon–Sun) · average (gold) · lowest night</div>'+h}
+  const rs=w.map(x=>x.readiness&&x.readiness.score).filter(v=>v!=null),hi=rs.length?Math.max(...rs):null;
+  const n=ss.length,key=ymd(st),open=wkOpen===key;
+  h+=`<div class="wk${i?'':' cur'}${open?' open':''}" data-wk="${key}" role="button" tabindex="0"><div class="wl">${i?(i===1?'Last week':i+' wks ago'):'This week'}</div><div class="wd">${fmt(st)}</div>`+
+   `<b style="color:#ffd23f">${sl??'—'}</b><div class="ws">Low sleep <i style="color:${lo==null?'#cfe6f5':rColor(lo)}">${lo??'—'}</i></div>`+
+   `<div class="ws">High ready <i style="color:${hi==null?'#cfe6f5':rColor(hi)}">${hi??'—'}</i></div><div class="wn">${n} night${n===1?'':'s'} ${open?'▴':'▾'}</div></div>`;
+  if(open){let rows='';for(let k=0;k<7;k++){const t=new Date(st);t.setDate(st.getDate()+k);const x=d.find(z=>z.date===ymd(t));
+    const sv=x?x.sleep_score:null,rv=x&&x.readiness?x.readiness.score:null,future=t>now;
+    rows+=`<div class="wrow${future?' fut':''}"><span>${t.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})}</span>`+
+     `<span>Sleep <i style="color:${sv==null?'#5f7486':rColor(sv)}">${sv??'—'}</i></span><span>Readiness <i style="color:${rv==null?'#5f7486':rColor(rv)}">${rv??'—'}</i></span></div>`}
+   detail=`<div class="wdays">${rows}</div>`}}
+ el.innerHTML='<div class="muted" style="grid-column:1/-1;font-size:11px">Weekly sleep score (Mon–Sun) · average (gold) · lowest sleep · highest readiness · tap a week for each day</div>'+h+detail;
+ el.querySelectorAll('.wk').forEach(t=>{const go=()=>{wkOpen=wkOpen===t.dataset.wk?null:t.dataset.wk;weeks(wkData)};t.onclick=go;t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}})}
 function readiness(d){weeks(d);const t=[...d].reverse().find(x=>x.readiness&&x.readiness.score!=null);
  if(!t){const any=[...d].reverse().find(x=>x.readiness);if(any)$('nReady').textContent=`Building your baseline: ${any.readiness.baseline_nights} night(s) so far.`;return}
  const r=t.readiness;ring('rReady',r.score/100,rColor(r.score));$('vReady').textContent=r.score;$('vReady').style.color=rColor(r.score);$('lReady').textContent=r.label;
