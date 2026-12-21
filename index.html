@@ -491,14 +491,14 @@ function weeks(d){const el=$('wReady');if(!el)return;wkData=d;
   const rs=w.map(x=>x.readiness&&x.readiness.score).filter(v=>v!=null),hi=rs.length?Math.max(...rs):null;
   const n=ss.length,key=ymd(st),open=wkOpen===key;
   h+=`<div class="wk${i?'':' cur'}${open?' open':''}" data-wk="${key}" role="button" tabindex="0"><div class="wl">${i?(i===1?'Last week':i+' wks ago'):'This week'}</div><div class="wd">${fmt(st)}</div>`+
-   `<b style="color:#ffd23f">${sl??'—'}</b><div class="ws">Low sleep <i style="color:${lo==null?'#cfe6f5':rColor(lo)}">${lo??'—'}</i></div>`+
-   `<div class="ws">High ready <i style="color:${hi==null?'#cfe6f5':rColor(hi)}">${hi??'—'}</i></div><div class="wn">${n} night${n===1?'':'s'} ${open?'▴':'▾'}</div></div>`;
+   `<b style="color:#ffd23f">${sl??'—'}</b><div class="ws">Low <i style="color:${lo==null?'#cfe6f5':rColor(lo)}">${lo??'—'}</i></div>`+
+   `<div class="ws">Peak <i style="color:${hi==null?'#cfe6f5':rColor(hi)}">${hi??'—'}</i></div><div class="wn">${n} night${n===1?'':'s'} ${open?'▴':'▾'}</div></div>`;
   if(open){let rows='';for(let k=0;k<7;k++){const t=new Date(st);t.setDate(st.getDate()+k);const x=d.find(z=>z.date===ymd(t));
     const sv=x?x.sleep_score:null,rv=x&&x.readiness?x.readiness.score:null,future=t>now;
     rows+=`<div class="wrow${future?' fut':''}"><span>${t.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})}</span>`+
      `<span>Sleep <i style="color:${sv==null?'#5f7486':rColor(sv)}">${sv??'—'}</i></span><span>Readiness <i style="color:${rv==null?'#5f7486':rColor(rv)}">${rv??'—'}</i></span></div>`}
    detail=`<div class="wdays">${rows}</div>`}}
- el.innerHTML='<div class="muted" style="grid-column:1/-1;font-size:11px">Weekly sleep score (Mon–Sun) · average (gold) · lowest sleep · highest readiness · tap a week for each day</div>'+h+detail;
+ el.innerHTML='<div class="muted" style="grid-column:1/-1;font-size:11px">Weekly sleep score (Mon–Sun) · average (gold) · Low = lowest sleep · Peak = highest readiness · tap a week for each day</div>'+h+detail;
  el.querySelectorAll('.wk').forEach(t=>{const go=()=>{wkOpen=wkOpen===t.dataset.wk?null:t.dataset.wk;weeks(wkData)};t.onclick=go;t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}})}
 function readiness(d){weeks(d);const t=[...d].reverse().find(x=>x.readiness&&x.readiness.score!=null);
  if(!t){const any=[...d].reverse().find(x=>x.readiness);if(any)$('nReady').textContent=`Building your baseline: ${any.readiness.baseline_nights} night(s) so far.`;return}
