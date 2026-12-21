@@ -478,11 +478,11 @@ function weeks(d){const el=$('wReady');if(!el)return;
  const fmt=t=>t.toLocaleDateString([], {month:'short',day:'numeric'});
  let h='';for(let i=3;i>=0;i--){const st=new Date(mon);st.setDate(mon.getDate()-7*i);const en=new Date(st);en.setDate(st.getDate()+7);
   const w=d.filter(x=>{const t=day(x.date);return t>=st&&t<en});
-  const rd=avg(w.map(x=>x.readiness&&x.readiness.score).filter(v=>v!=null)),sl=avg(w.map(x=>x.sleep_score).filter(v=>v!=null));
+  const ss=w.map(x=>x.sleep_score).filter(v=>v!=null),sl=avg(ss),lo=ss.length?Math.min(...ss):null;
   const n=w.filter(x=>x.sleep_score!=null).length;
   h+=`<div class="wk${i?'':' cur'}"><div class="wl">${i?(i===1?'Last week':i+' wks ago'):'This week'}</div><div class="wd">${fmt(st)}</div>`+
-   `<b style="color:${rColor(rd)}">${rd??'—'}</b><div class="ws">Sleep <i>${sl??'—'}</i></div><div class="wn">${n} night${n===1?'':'s'}</div></div>`}
- el.innerHTML='<div class="muted" style="grid-column:1/-1;font-size:11px">Weekly averages (Mon–Sun) · Readiness · Sleep score</div>'+h}
+   `<b style="color:#ffd23f">${sl??'—'}</b><div class="ws">Low <i style="color:${lo==null?'#cfe6f5':rColor(lo)}">${lo??'—'}</i></div><div class="wn">${n} night${n===1?'':'s'}</div></div>`}
+ el.innerHTML='<div class="muted" style="grid-column:1/-1;font-size:11px">Weekly sleep score (Mon–Sun) · average (gold) · lowest night</div>'+h}
 function readiness(d){weeks(d);const t=[...d].reverse().find(x=>x.readiness&&x.readiness.score!=null);
  if(!t){const any=[...d].reverse().find(x=>x.readiness);if(any)$('nReady').textContent=`Building your baseline: ${any.readiness.baseline_nights} night(s) so far.`;return}
  const r=t.readiness;ring('rReady',r.score/100,rColor(r.score));$('vReady').textContent=r.score;$('vReady').style.color=rColor(r.score);$('lReady').textContent=r.label;
