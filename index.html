@@ -107,6 +107,22 @@ h1{background:linear-gradient(180deg,#f2fbff 10%,#7fd8ff 60%,#00B4FF);-webkit-ba
 .num-flicker{animation:hudFlicker .9s steps(1,end) 1}
 @keyframes hudFlicker{0%{opacity:0}10%{opacity:.8}15%{opacity:.1}25%{opacity:1}32%{opacity:.35}45%,100%{opacity:1}}
 
+/* 4-week averages */
+.weeks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.wk{border:1px solid rgba(120,170,220,.18);border-radius:8px;padding:7px 4px;text-align:center;background:rgba(0,20,40,.25)}
+.wk.cur{border-color:rgba(0,180,255,.45)}
+.wk .wl{font-size:10px;letter-spacing:.04em;color:#9fb6c8;text-transform:uppercase}
+.wk .wd{font-size:10px;color:#6f8597;margin-bottom:3px}
+.wk b{display:block;font-family:"HUD Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;font-size:20px;font-weight:600}
+.wk .ws{font-size:11px;color:#9fb6c8;margin-top:2px}.wk .ws i{font-style:normal;font-family:"HUD Mono",ui-monospace,Menlo,monospace;color:#cfe6f5}
+.wk .wn{font-size:9px;color:#5f7486;margin-top:2px}
+/* softer glow (was too bright) */
+.lbl{text-shadow:0 0 3px rgba(0,180,255,.28)!important}
+h1{filter:drop-shadow(0 0 2px rgba(0,180,255,.3))!important}
+.big,.stat b,.contrib b,.trend b,#slScore{text-shadow:0 0 2px rgba(0,180,255,.3)!important}
+#ready .rv,.ring .v>div{text-shadow:0 0 3px rgba(0,140,255,.3)!important}
+.wk b{text-shadow:0 0 2px rgba(0,140,255,.25)}
+
 /* battery -> lightning bolt */
 #bat{display:inline-flex;align-items:center;gap:0}
 #batIcon{width:1.25em;height:1.25em;margin-right:.35em;overflow:visible;filter:drop-shadow(0 0 2px #00B4FF) drop-shadow(0 0 5px rgba(0,180,255,.7));animation:hudCurrent 2.4s ease-in-out infinite}
@@ -127,6 +143,7 @@ h1{background:linear-gradient(180deg,#f2fbff 10%,#7fd8ff 60%,#00B4FF);-webkit-ba
     <div><div class="rv" id="vReady">--</div><div class="rl" id="lReady"></div><div class="muted" id="dReady"></div></div></div>
   <div class="msg" id="mReady">Readiness appears after your first night of sleep with the strap on.</div>
   <div id="cReady"></div>
+  <div class="weeks" id="wReady"></div>
   <div class="muted" id="nReady" style="margin-top:8px"></div>
 </div>
 
@@ -456,7 +473,19 @@ function trends(d){const cut=new Date(Date.now()-30*864e5).toISOString().slice(0
 const NAMES={resting_hr:'Resting heart rate',hrv_balance:'HRV balance',recovery_index:'Recovery index',sleep:"Last night's sleep",sleep_balance:'Sleep balance',previous_day:'Previous day activity',activity_balance:'Activity balance',temperature:'Body temperature',total:'Total sleep',efficiency:'Efficiency',restfulness:'Restfulness',rem:'REM sleep',deep:'Deep sleep',latency:'Fell asleep',timing:'Timing'};
 const rColor=v=>v==null?'#3a434d':v>=85?'#16ec6a':v>=70?'#7bd88f':v>=60?'#ffd23f':'#ff4d4d';
 function bars2(el,parts,order){el.innerHTML=order.filter(k=>k in parts).map(k=>{const v=parts[k];return `<div class="contrib"><span>${NAMES[k]||k}</span><div class="bar"><i style="width:${v??0}%;background:${rColor(v)}"></i></div><b>${v??'—'}</b></div>`}).join('')}
-function readiness(d){const t=[...d].reverse().find(x=>x.readiness&&x.readiness.score!=null);
+function weeks(d){const el=$('wReady');if(!el)return;
+ const day=s=>new Date(s+'T12:00'),now=new Date();now.setHours(12,0,0,0);
+ const mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
+ const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+ const fmt=t=>t.toLocaleDateString([], {month:'short',day:'numeric'});
+ let h='';for(let i=3;i>=0;i--){const st=new Date(mon);st.setDate(mon.getDate()-7*i);const en=new Date(st);en.setDate(st.getDate()+7);
+  const w=d.filter(x=>{const t=day(x.date);return t>=st&&t<en});
+  const rd=avg(w.map(x=>x.readiness&&x.readiness.score).filter(v=>v!=null)),sl=avg(w.map(x=>x.sleep_score).filter(v=>v!=null));
+  const n=w.filter(x=>x.sleep_score!=null).length;
+  h+=`<div class="wk${i?'':' cur'}"><div class="wl">${i?(i===1?'Last week':i+' wks ago'):'This week'}</div><div class="wd">${fmt(st)}</div>`+
+   `<b style="color:${rColor(rd)}">${rd??'—'}</b><div class="ws">Sleep <i>${sl??'—'}</i></div><div class="wn">${n} night${n===1?'':'s'}</div></div>`}
+ el.innerHTML='<div class="muted" style="grid-column:1/-1;font-size:11px">Weekly averages (Mon–Sun) · Readiness · Sleep score</div>'+h}
+function readiness(d){weeks(d);const t=[...d].reverse().find(x=>x.readiness&&x.readiness.score!=null);
  if(!t){const any=[...d].reverse().find(x=>x.readiness);if(any)$('nReady').textContent=`Building your baseline: ${any.readiness.baseline_nights} night(s) so far.`;return}
  const r=t.readiness;ring('rReady',r.score/100,rColor(r.score));$('vReady').textContent=r.score;$('vReady').style.color=rColor(r.score);$('lReady').textContent=r.label;
  const today=new Date().toISOString().slice(0,10);$('dReady').textContent=t.date===today?'this morning':new Date(t.date+'T12:00').toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
